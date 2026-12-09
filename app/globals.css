@@ -1,0 +1,264 @@
+@import 'tailwindcss';
+
+/* ================= Design tokens ================= */
+@theme {
+  --font-sans: Inter, system-ui, -apple-system, 'Segoe UI', 'Noto Sans Bengali', Roboto, sans-serif;
+
+  --color-page: #f3f5fb;
+  --color-ink: #191919;
+  --color-ink-2: #5f6673;
+  --color-ink-3: #8a909c;
+  --color-line: #e5e8f0;
+  --color-grid: #e9ebf0;
+  --color-axis: #c2c6ce;
+  --color-soft: #f7f8fc;
+  --color-brand: #4f46e5;
+  --color-brand-soft: #eef0ff;
+
+  /* data colors (fixed, colorblind-checked): productive <-> neutral <-> unproductive, idle = hatched */
+  --color-cat-productive: #257de0;
+  --color-cat-neutral: #a9a9a9;
+  --color-cat-unproductive: #ec4647;
+  --color-cat-idle: #e7e7e7;
+
+  /* status */
+  --color-good: #0aac23;
+  --color-good-text: #006c10;
+  --color-warn: #fbb315;
+  --color-warn-text: #8a5a00;
+  --color-bad: #dc3c3d;
+  --color-bad-text: #b42324;
+
+  --shadow-card: 0 1px 2px rgba(30, 41, 80, 0.05), 0 4px 14px rgba(30, 41, 80, 0.05);
+  --shadow-lift: 0 4px 10px rgba(30, 41, 80, 0.08), 0 14px 30px rgba(30, 41, 80, 0.1);
+
+  --ease-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* "backwards" fill so hover transforms still work after the entrance animation */
+  --animate-fade-up: fade-up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  --animate-fade-in: fade-in 0.4s ease backwards;
+  --animate-grow-x: grow-x 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  --animate-grow-y: grow-y 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  --animate-float: float 3s ease-in-out infinite;
+  --animate-pulse-dot: pulse-dot 2s infinite;
+  --animate-gradient: gradient-move 14s ease infinite;
+  --animate-toast-in: toast-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  --animate-toast-bar: toast-bar linear forwards;
+  --animate-dialog-in: dialog-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+
+  @keyframes toast-in { from { opacity: 0; transform: translateX(28px) scale(0.96); } to { opacity: 1; transform: none; } }
+  @keyframes toast-bar { from { width: 100%; } to { width: 0%; } }
+  @keyframes dialog-in { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: none; } }
+  @keyframes fade-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+  @keyframes pulse-dot {
+    0% { box-shadow: 0 0 0 0 rgba(10, 172, 35, 0.55); }
+    70% { box-shadow: 0 0 0 7px rgba(10, 172, 35, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(10, 172, 35, 0); }
+  }
+  @keyframes gradient-move { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+}
+
+/* hatched fill for "idle" (texture, so it is not color-only) */
+@utility bg-idle {
+  background-image: repeating-linear-gradient(45deg, #e7e7e7 0 3px, #c9c9c9 3px 4px);
+}
+@utility bg-brand-grad {
+  background-image: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+}
+
+/* ================= Base ================= */
+@layer base {
+  body {
+    @apply bg-page text-ink text-sm antialiased;
+  }
+  a {
+    @apply text-brand hover:underline;
+  }
+  input,
+  select {
+    @apply min-h-[38px] rounded-[10px] border border-line bg-white px-2.5 py-2 text-ink transition;
+  }
+  input:focus,
+  select:focus,
+  button:focus-visible {
+    @apply border-brand ring-3 ring-brand/15 outline-none;
+  }
+  input[type='checkbox'] {
+    @apply min-h-0 accent-brand;
+  }
+}
+
+/* ================= Reusable pieces ================= */
+@layer components {
+  .btn {
+    @apply inline-flex cursor-pointer items-center gap-1.5 rounded-[10px] border border-line bg-white px-3.5 py-2 leading-tight font-semibold text-ink transition duration-150 ease-snappy;
+    @apply hover:-translate-y-px hover:border-axis hover:bg-soft active:translate-y-0 active:scale-[0.98];
+    @apply disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0;
+  }
+  .btn-primary {
+    @apply border-transparent bg-brand-grad text-white shadow-md shadow-brand/30 hover:bg-brand-grad hover:shadow-lg hover:shadow-brand/40;
+  }
+  .btn-icon {
+    @apply p-2;
+  }
+  .btn-sm {
+    @apply rounded-lg px-2.5 py-1 text-xs;
+  }
+
+  /* data table */
+  .tbl {
+    @apply w-full border-collapse;
+  }
+  .tbl th {
+    @apply border-b border-line bg-soft px-3 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-ink-2;
+  }
+  .tbl td {
+    @apply border-b border-grid p-3 align-middle transition-colors;
+  }
+  .tbl tbody tr {
+    @apply animate-fade-in;
+  }
+  .tbl tr:last-child td {
+    @apply border-b-0;
+  }
+}
+
+/* ================= Motion & print ================= */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media print {
+  body {
+    background: #fff;
+    font-size: 12px;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  * {
+    animation: none !important;
+    box-shadow: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  @page {
+    size: A4 landscape;
+    margin: 12mm 12mm 16mm 12mm;
+  }
+}
+
+/* ===== Formal printable report document ===== */
+.report-doc {
+  font-family: Calibri, 'Segoe UI', Arial, sans-serif;
+  color: #1a1d2b;
+}
+.report-doc .rd-head {
+  border-bottom: 3px solid #4f46e5;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+.report-doc .rd-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.report-doc .rd-brand b {
+  font-size: 22px;
+  color: #4f46e5;
+  letter-spacing: -0.3px;
+}
+.report-doc .rd-brand .rd-gen {
+  font-size: 10.5px;
+  color: #6b7280;
+  text-align: right;
+}
+.report-doc h1 {
+  font-size: 17px;
+  font-weight: 700;
+  margin: 10px 0 4px;
+}
+.report-doc .rd-meta {
+  font-size: 11px;
+  color: #4b5168;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+}
+.report-doc .rd-meta span b {
+  color: #1a1d2b;
+}
+.report-doc table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 14px;
+  font-size: 10.5px;
+}
+.report-doc thead {
+  display: table-header-group; /* repeat header on every printed page */
+}
+.report-doc th {
+  background: #4f46e5 !important;
+  color: #fff !important;
+  text-align: left;
+  font-weight: 600;
+  padding: 7px 9px;
+  border: 1px solid #4f46e5;
+}
+.report-doc th.rd-num {
+  text-align: right;
+}
+.report-doc td {
+  padding: 5px 9px;
+  border: 1px solid #e3e6f0;
+  vertical-align: top;
+}
+.report-doc td.rd-num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.report-doc tbody tr:nth-child(even) td {
+  background: #f3f4fb !important;
+}
+.report-doc tr {
+  break-inside: avoid;
+}
+.report-doc .rd-score {
+  font-weight: 700;
+  border-radius: 4px;
+  padding: 1px 7px;
+}
+.report-doc .rd-good {
+  background: #e7f7ea !important;
+  color: #0f7a33;
+}
+.report-doc .rd-warn {
+  background: #fff5dc !important;
+  color: #8a5a00;
+}
+.report-doc .rd-bad {
+  background: #fdecec !important;
+  color: #c0322b;
+}
+.report-doc .rd-foot {
+  margin-top: 16px;
+  padding-top: 8px;
+  border-top: 1px solid #e3e6f0;
+  font-size: 10px;
+  color: #8990a5;
+  display: flex;
+  justify-content: space-between;
+}
