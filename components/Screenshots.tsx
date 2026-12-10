@@ -173,7 +173,7 @@ export default function Screenshots({ employeeId, date }: { employeeId: string; 
       {!list ? (
         <Loading />
       ) : list.length === 0 ? (
-        <Empty>No screenshots on this day. The agent takes one every 5 minutes, and skips it while the employee is idle.</Empty>
+        <Empty>No screenshots on this day. The agent captures on a set interval, and skips it while the employee is idle.</Empty>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3.5">
           {list.map((s, i) => {

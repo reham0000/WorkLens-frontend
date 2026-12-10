@@ -6,7 +6,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { getToken, logout } from '@/lib/api';
 import { connectSocket, disconnectSocket } from '@/lib/socket';
 import { cn } from '@/lib/cn';
-import { IconBrain, IconLogout, IconMenu, IconMonitor, IconOverview, IconReport, IconTag, IconUserPlus, IconUsers, type IconComponent } from './Icons';
+import { IconBell, IconBrain, IconLogout, IconMenu, IconMonitor, IconOverview, IconReport, IconSettings, IconTag, IconUserPlus, IconUsers, type IconComponent } from './Icons';
+import AlertBell from './AlertBell';
 
 interface NavLink {
   href: string;
@@ -27,6 +28,7 @@ const NAV: NavGroup[] = [
       { href: '/', label: 'Overview', icon: IconOverview },
       { href: '/employees', label: 'Employees', icon: IconUsers, match: ['/employees', '/employee/'] },
       { href: '/reports', label: 'Reports', icon: IconReport },
+      { href: '/alerts', label: 'Alerts', icon: IconBell },
       { href: '/invites', label: 'Add employee', icon: IconUserPlus },
     ],
   },
@@ -36,6 +38,10 @@ const NAV: NavGroup[] = [
       { href: '/labels', label: 'Training data', icon: IconTag },
       { href: '/model', label: 'AI model', icon: IconBrain },
     ],
+  },
+  {
+    section: 'System',
+    items: [{ href: '/settings', label: 'Settings', icon: IconSettings }],
   },
 ];
 
@@ -88,7 +94,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           </span>
         </div>
 
-        <nav className="flex-1 overflow-y-auto">
+        <nav className="flex-1 overflow-x-hidden overflow-y-auto">
           {NAV.map((group) => (
             <div key={group.section} className="mb-5">
               <div className="px-3 pb-2 text-[11px] font-semibold tracking-widest text-indigo-300/60 uppercase">{group.section}</div>
@@ -124,11 +130,14 @@ export default function Shell({ children }: { children: ReactNode }) {
       {menuOpen && <div className="fixed inset-0 z-[55] animate-fade-in bg-slate-900/45 lg:hidden" onClick={() => setMenuOpen(false)} />}
 
       <div className="min-w-0 flex-1">
-        <div className="no-print sticky top-0 z-20 flex items-center gap-2.5 border-b border-line bg-white px-4 py-2.5 lg:hidden">
-          <button className="btn btn-icon" onClick={() => setMenuOpen(true)} aria-label="Open menu">
+        <div className="no-print sticky top-0 z-30 flex items-center gap-2.5 border-b border-line bg-white/85 px-4 py-2.5 backdrop-blur">
+          <button className="btn btn-icon lg:hidden" onClick={() => setMenuOpen(true)} aria-label="Open menu">
             <IconMenu />
           </button>
-          <b>Office Monitor</b>
+          <b className="lg:hidden">Office Monitor</b>
+          <div className="ml-auto flex items-center gap-2">
+            <AlertBell />
+          </div>
         </div>
         <main className="mx-auto max-w-[1320px] px-4 pt-5 pb-12 sm:px-8 sm:pt-7 print:max-w-none print:p-0">{children}</main>
       </div>

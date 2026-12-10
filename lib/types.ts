@@ -150,6 +150,11 @@ export interface ScreenshotStats {
   retentionDays: number;
 }
 
+export interface ScreenshotConfig {
+  screenshots: boolean;
+  screenshotIntervalSec: number;
+}
+
 export type InviteStatus = 'pending' | 'agreed' | 'installed' | 'expired' | 'revoked';
 
 export interface Invite {
@@ -275,4 +280,37 @@ export interface HealthResponse {
   summary: { total: number; online: number; recent: number; silent: number; offline: number; never: number };
   alerts: HealthAgent[];
   agents: HealthAgent[];
+}
+
+/* ---------- Alerts / notifications ---------- */
+export type AlertKind = 'agent-offline' | 'idle-afk' | 'distraction';
+export type AlertSeverity = 'warning' | 'critical';
+
+export interface MonitorAlert {
+  _id: string;
+  type: AlertKind;
+  employeeId: string;
+  name: string;
+  hostname?: string | null;
+  severity: AlertSeverity;
+  message: string;
+  value: number;
+  date: string;
+  acknowledged: boolean;
+  acknowledgedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AlertsResponse {
+  alerts: MonitorAlert[];
+  active: number;
+}
+
+export interface AlertSettings {
+  idleAfk: boolean;
+  idleMinutes: number;
+  distraction: boolean;
+  distractionHours: number;
+  agentOffline: boolean;
 }

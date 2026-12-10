@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import Shell, { PageHeader } from '@/components/Shell';
 import { Alert, Avatar, Card, Empty, ErrorBox, Grid, Hero, Loading, Stat, StatGrid } from '@/components/UI';
 import { IconCheck, IconClock, IconCopy, IconLink, IconMonitor, IconRefresh, IconTrash, IconUserPlus } from '@/components/Icons';
@@ -161,6 +161,30 @@ function Invites() {
   const count = (s: InviteStatus) => list.filter((i) => i.status === s).length;
   const createdLive = created && (list.find((i) => i.code === created.code) || created);
 
+  // Group invites by employee name (case-insensitive) so the same person's PCs/links
+  // show under one merged row instead of repeating the name.
+  const groups = useMemo(() => {
+    const rank: Record<InviteStatus, number> = { installed: 0, agreed: 1, pending: 2, expired: 3, revoked: 4 };
+    const map = new Map<string, { name: string; invites: Invite[] }>();
+    for (const inv of list) {
+      const key = inv.name.trim().toLowerCase();
+      const g = map.get(key) || { name: inv.name, invites: [] };
+      g.invites.push(inv);
+      map.set(key, g);
+    }
+    const out = [...map.values()];
+    for (const g of out) g.invites.sort((a, b) => rank[a.status] - rank[b.status] || new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    // newest person first (by their most recent invite)
+    out.sort((a, b) => Math.max(...b.invites.map((i) => new Date(i.createdAt).getTime())) - Math.max(...a.invites.map((i) => new Date(i.createdAt).getTime())));
+    return out;
+  }, [list]);
+
+  // warn while typing if this person already has a link / PC
+  const nameMatch = useMemo(() => {
+    const k = name.trim().toLowerCase();
+    return k ? groups.find((g) => g.name.trim().toLowerCase() === k) : undefined;
+  }, [name, groups]);
+
   return (
     <>
       <PageHeader title="Add employee" subtitle="Send a link. The employee clicks it, agrees, and pastes one command. Done.">
@@ -201,6 +225,18 @@ function Invites() {
             <label>
               <span className="mb-1.5 block text-xs font-semibold text-ink-2">Employee name</span>
               <input className="w-full" placeholder="e.g. Karim Hossain" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
+              {nameMatch && (
+                <small className="mt-1.5 flex items-start gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs text-amber-800">
+                  <span aria-hidden>ℹ️</span>
+                  <span>
+                    <b>{nameMatch.name}</b> already has{' '}
+                    {nameMatch.invites.filter((i) => i.status === 'installed').length > 0
+                      ? `${nameMatch.invites.filter((i) => i.status === 'installed').length} PC connected`
+                      : 'a link'}
+                    . This creates an <b>extra PC</b> for the same person — they will appear together in the list below.
+                  </span>
+                </small>
+              )}
             </label>
             <div>
               <span className="mb-1.5 block text-xs font-semibold text-ink-2">Link works for</span>
@@ -286,48 +322,63 @@ function Invites() {
                 </tr>
               </thead>
               <tbody>
-                {list.map((inv) => {
-                  const open = inv.status === 'pending' || inv.status === 'agreed';
-                  return (
-                    <tr key={inv.code}>
-                      <td>
-                        <span className="flex items-center gap-2.5">
-                          <Avatar name={inv.name} />
-                          <b className="font-semibold whitespace-nowrap">{inv.name}</b>
-                        </span>
-                      </td>
-                      <td>
-                        <StatusChip status={inv.status} />
-                      </td>
-                      <td className="text-xs whitespace-nowrap text-ink-2">{ago(inv.createdAt)}</td>
-                      <td className="text-xs whitespace-nowrap text-ink-2">
-                        {inv.status === 'installed' && inv.employeeId ? (
-                          <Link href={`/employee/${encodeURIComponent(inv.employeeId)}`}>💻 {inv.hostname || inv.employeeId} · open report →</Link>
-                        ) : open ? (
-                          `⏰ ${timeLeft(inv.expiresAt)}`
-                        ) : inv.status === 'revoked' ? (
-                          `Cancelled ${ago(inv.revokedAt)}`
-                        ) : (
-                          'Link no longer works'
+                {groups.map((g) => {
+                  const installed = g.invites.filter((i) => i.status === 'installed').length;
+                  return g.invites.map((inv, idx) => {
+                    const open = inv.status === 'pending' || inv.status === 'agreed';
+                    const first = idx === 0;
+                    return (
+                      <tr key={inv.code}>
+                        {first && (
+                          <td rowSpan={g.invites.length} className={cn('align-top', g.invites.length > 1 && 'border-l-[3px] border-l-brand/40 bg-[#fafbff]')}>
+                            <span className="flex items-center gap-2.5">
+                              <Avatar name={g.name} />
+                              <span className="min-w-0">
+                                <b className="block font-semibold whitespace-nowrap">{g.name}</b>
+                                {g.invites.length > 1 && (
+                                  <small className="text-xs whitespace-nowrap text-ink-2">
+                                    {installed > 0 && `💻 ${installed} PC${installed > 1 ? 's' : ''}`}
+                                    {installed > 0 && g.invites.length > installed && ' · '}
+                                    {g.invites.length > installed && `${g.invites.length - installed} more link${g.invites.length - installed > 1 ? 's' : ''}`}
+                                  </small>
+                                )}
+                              </span>
+                            </span>
+                          </td>
                         )}
-                      </td>
-                      <td className="text-right whitespace-nowrap">
-                        <span className="inline-flex gap-1.5">
-                          {open && <CopyButton text={linkFor(inv.code)} label="Copy link" className="btn-sm" />}
-                          {(open || inv.status === 'installed') && (
-                            <button className="btn btn-sm hover:border-red-300 hover:bg-red-50 hover:text-bad-text" onClick={() => cancel(inv)}>
-                              {inv.status === 'installed' ? 'Disconnect' : 'Cancel'}
-                            </button>
+                        <td>
+                          <StatusChip status={inv.status} />
+                        </td>
+                        <td className="text-xs whitespace-nowrap text-ink-2">{ago(inv.createdAt)}</td>
+                        <td className="text-xs whitespace-nowrap text-ink-2">
+                          {inv.status === 'installed' && inv.employeeId ? (
+                            <Link href={`/employee/${encodeURIComponent(inv.employeeId)}`}>💻 {inv.hostname || inv.employeeId} · open report →</Link>
+                          ) : open ? (
+                            `⏰ ${timeLeft(inv.expiresAt)}`
+                          ) : inv.status === 'revoked' ? (
+                            `Cancelled ${ago(inv.revokedAt)}`
+                          ) : (
+                            'Link no longer works'
                           )}
-                          {(inv.status === 'revoked' || inv.status === 'expired') && (
-                            <button className="btn btn-sm hover:border-red-300 hover:bg-red-50 hover:text-bad-text" onClick={() => remove(inv)} title="Remove from list">
-                              <IconTrash size={14} /> Remove
-                            </button>
-                          )}
-                        </span>
-                      </td>
-                    </tr>
-                  );
+                        </td>
+                        <td className="text-right whitespace-nowrap">
+                          <span className="inline-flex gap-1.5">
+                            {open && <CopyButton text={linkFor(inv.code)} label="Copy link" className="btn-sm" />}
+                            {(open || inv.status === 'installed') && (
+                              <button className="btn btn-sm hover:border-red-300 hover:bg-red-50 hover:text-bad-text" onClick={() => cancel(inv)}>
+                                {inv.status === 'installed' ? 'Disconnect' : 'Cancel'}
+                              </button>
+                            )}
+                            {(inv.status === 'revoked' || inv.status === 'expired') && (
+                              <button className="btn btn-sm hover:border-red-300 hover:bg-red-50 hover:text-bad-text" onClick={() => remove(inv)} title="Remove from list">
+                                <IconTrash size={14} /> Remove
+                              </button>
+                            )}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  });
                 })}
               </tbody>
             </table>
