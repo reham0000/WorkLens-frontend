@@ -9,6 +9,16 @@ export function dur(sec: number): string {
   return `${sec}s`;
 }
 
+/** Human-readable file size: 812 KB, 4.3 MB, 1.21 GB */
+export function bytes(n: number): string {
+  const b = Math.max(0, n || 0);
+  const mb = b / 1048576;
+  if (mb >= 1024) return `${(mb / 1024).toFixed(2)} GB`;
+  if (mb >= 1) return `${mb.toFixed(1)} MB`;
+  if (b >= 1024) return `${Math.round(b / 1024)} KB`;
+  return `${Math.round(b)} B`;
+}
+
 type DateInput = string | number | Date | null | undefined;
 
 export function time(d: DateInput): string {

@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Shell from '@/components/Shell';
+import DatePicker from '@/components/DatePicker';
 import Screenshots from '@/components/Screenshots';
 import { CategoryChip, Donut, Legend, StackedBar, StackedColumns, Timeline, useTooltip } from '@/components/Charts';
 import {
@@ -21,7 +22,7 @@ import type { ActiveCategory, DailyResponse, EmployeeDetailResponse, HourlyTotal
 export default function EmployeePage() {
   return (
     <Shell>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading full />}>
         <EmployeeDetail />
       </Suspense>
     </Shell>
@@ -71,7 +72,7 @@ function EmployeeDetail() {
     return () => clearInterval(t);
   }, [load]);
 
-  useLive(['activity', 'screenshots', 'employees'], load);
+  useLive(['activity', 'screenshots', 'employees', 'labels', 'model'], load);
 
   async function rename() {
     if (!data) return;
@@ -117,7 +118,7 @@ function EmployeeDetail() {
   }
 
   if (error) return <ErrorBox error={error} />;
-  if (!data) return <Loading />;
+  if (!data) return <Loading full />;
   const t = data.totals;
   const emp = data.employee;
   const hasData = t.trackedSec > 0;
@@ -135,7 +136,7 @@ function EmployeeDetail() {
           <button className="btn btn-icon" onClick={() => goDate(addDays(date, -1))} title="Previous day" aria-label="Previous day">
             <IconChevronLeft size={16} />
           </button>
-          <input type="date" value={date} max={today()} onChange={(e) => e.target.value && goDate(e.target.value)} />
+          <DatePicker value={date} max={today()} onChange={goDate} label="Day" />
           <button className="btn btn-icon" onClick={() => goDate(addDays(date, 1))} disabled={date >= today()} title="Next day" aria-label="Next day">
             <IconChevronRight size={16} />
           </button>

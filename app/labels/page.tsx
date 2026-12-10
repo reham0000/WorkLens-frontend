@@ -8,6 +8,7 @@ import { Alert, Card, Empty, ErrorBox, Hero, LabelButtons, Loading, Segmented } 
 import { IconTag } from '@/components/Icons';
 import { useFeedback } from '@/components/Feedback';
 import { api, errMsg } from '@/lib/api';
+import { useLive } from '@/lib/useLive';
 import { dur } from '@/lib/format';
 import type { LabelRow, UnlabeledItem } from '@/lib/types';
 
@@ -45,6 +46,13 @@ function Labels() {
     loadTodo();
     loadDone();
   }, []);
+
+  // A retrain re-classifies everything (so the guesses change), and new activity
+  // brings new windows to review — refresh both lists when any of that happens.
+  useLive(['labels', 'model', 'activity'], () => {
+    loadTodo();
+    loadDone();
+  });
 
   async function saveAll() {
     if (!items) return;

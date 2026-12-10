@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { getToken, logout } from '@/lib/api';
 import { connectSocket, disconnectSocket } from '@/lib/socket';
+import { useLiveStatus } from '@/lib/useLive';
 import { cn } from '@/lib/cn';
 import { IconBell, IconBrain, IconLogout, IconMenu, IconMonitor, IconOverview, IconReport, IconSettings, IconTag, IconUserPlus, IconUsers, type IconComponent } from './Icons';
 import AlertBell from './AlertBell';
@@ -79,25 +80,25 @@ export default function Shell({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen">
       <aside
         className={cn(
-          'no-print fixed top-0 left-0 z-[60] flex h-screen w-[248px] flex-none flex-col bg-gradient-to-b from-indigo-950 via-blue-950 to-slate-900 px-3.5 py-5 text-indigo-200 transition-transform duration-300 ease-snappy',
+          'no-print fixed top-0 left-0 z-[60] flex h-screen w-[248px] flex-none flex-col bg-gradient-to-b from-[#1a2236] to-[#111726] px-3.5 py-5 text-slate-300 transition-transform duration-300 ease-snappy',
           'lg:sticky lg:translate-x-0',
           menuOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
         <div className="flex items-center gap-[11px] px-2 pt-1 pb-[26px] text-white">
-          <span className="grid size-[38px] place-items-center rounded-[11px] bg-brand-grad text-white shadow-lg shadow-indigo-500/40">
+          <span className="grid size-[38px] place-items-center rounded-[11px] bg-brand-grad text-white shadow-md shadow-black/25">
             <IconMonitor size={18} />
           </span>
           <span>
-            <b className="block text-base">Office Monitor</b>
-            <small className="block text-[11px] text-indigo-300/80">Productivity insights</small>
+            <b className="block text-base tracking-tight">Office Monitor</b>
+            <small className="block text-[11px] text-slate-400">Productivity insights</small>
           </span>
         </div>
 
         <nav className="flex-1 overflow-x-hidden overflow-y-auto">
           {NAV.map((group) => (
             <div key={group.section} className="mb-5">
-              <div className="px-3 pb-2 text-[11px] font-semibold tracking-widest text-indigo-300/60 uppercase">{group.section}</div>
+              <div className="px-3 pb-2 text-[11px] font-semibold tracking-widest text-slate-400/70 uppercase">{group.section}</div>
               {group.items.map((item) => {
                 const Icon = item.icon;
                 const active = isActive(path, item);
@@ -108,8 +109,8 @@ export default function Shell({ children }: { children: ReactNode }) {
                     className={cn(
                       navItem,
                       active
-                        ? 'bg-brand-grad text-white shadow-lg shadow-indigo-600/40'
-                        : 'text-indigo-200 hover:translate-x-[3px] hover:bg-white/10 hover:text-white'
+                        ? 'bg-brand-grad text-white shadow-sm'
+                        : 'text-slate-300 hover:translate-x-[3px] hover:bg-white/[0.07] hover:text-white'
                     )}
                   >
                     <Icon />
@@ -121,7 +122,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           ))}
         </nav>
 
-        <button className={cn(navItem, 'mt-2 border-0 bg-transparent text-indigo-200 hover:bg-red-500/20 hover:text-white')} onClick={handleLogout}>
+        <button className={cn(navItem, 'mt-2 border-0 bg-transparent text-slate-300 hover:bg-red-500/20 hover:text-white')} onClick={handleLogout}>
           <IconLogout />
           <span>Log out</span>
         </button>
@@ -136,12 +137,27 @@ export default function Shell({ children }: { children: ReactNode }) {
           </button>
           <b className="lg:hidden">Office Monitor</b>
           <div className="ml-auto flex items-center gap-2">
+            <LiveDot />
             <AlertBell />
           </div>
         </div>
         <main className="mx-auto max-w-[1320px] px-4 pt-5 pb-12 sm:px-8 sm:pt-7 print:max-w-none print:p-0">{children}</main>
       </div>
     </div>
+  );
+}
+
+/** Small dot in the top bar: green when the live connection is up, grey when it has dropped. */
+function LiveDot() {
+  const live = useLiveStatus();
+  return (
+    <span
+      className="hidden items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs font-semibold text-ink-2 sm:inline-flex"
+      title={live ? 'Live — updates in real time' : 'Reconnecting…'}
+    >
+      <span className={cn('size-2 rounded-full', live ? 'animate-pulse-dot bg-good' : 'bg-ink-3')} />
+      {live ? 'Live' : 'Offline'}
+    </span>
   );
 }
 

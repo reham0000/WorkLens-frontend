@@ -8,6 +8,7 @@ import { Card, Empty, ErrorBox, Hero, Loading, SearchInput, Segmented } from '@/
 import { IconActivity, IconCalendar, IconDownload, IconMonitor, IconPrint, IconReport, IconUsers, type IconComponent } from '@/components/Icons';
 import { useFeedback } from '@/components/Feedback';
 import { api, download, errMsg, qs } from '@/lib/api';
+import { useLive } from '@/lib/useLive';
 import { cn } from '@/lib/cn';
 import { dur, rangeLabel } from '@/lib/format';
 import { useDateRange } from '@/lib/useDateRange';
@@ -57,6 +58,7 @@ function Reports() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<BusyState>('');
   const [printData, setPrintData] = useState<PrintData | null>(null);
+  const [tick, setTick] = useState(0); // bumped by live events to refetch the preview
   const { toast } = useFeedback();
 
   useEffect(() => {
@@ -79,7 +81,14 @@ function Reports() {
     api<ReportData>(`/reports/export${qs({ ...params, format: 'json', limit: 100 })}`)
       .then(setPreview)
       .catch((e) => setError(errMsg(e)));
-  }, [params, type, selected]);
+  }, [params, type, selected, tick]);
+
+  // New activity, a label change or a retrain all change the numbers — refresh
+  // the employee list and the live preview (bumping `tick` re-runs the effect above).
+  useLive(['activity', 'employees', 'labels', 'model'], () => {
+    api<ApiEmployee[]>('/employees').then(setEmployees).catch(() => {});
+    setTick((n) => n + 1);
+  });
 
   function toggleEmployee(id: string) {
     if (!employees) return;

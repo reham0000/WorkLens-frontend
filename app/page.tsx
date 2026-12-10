@@ -42,7 +42,7 @@ function Overview() {
     return () => clearInterval(t);
   }, [load]);
 
-  useLive(['activity', 'employees'], load); // live update when agents report
+  useLive(['activity', 'employees', 'labels', 'model'], load); // agents reporting, or a retrain re-classifying history
 
   const singleDay = range.from === range.to;
 
@@ -60,7 +60,7 @@ function Overview() {
       <ErrorBox error={error} />
 
       {!data ? (
-        <Loading />
+        <Loading full />
       ) : (
         <>
           <TeamHero data={data} singleDay={singleDay} />

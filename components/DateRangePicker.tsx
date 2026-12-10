@@ -4,6 +4,7 @@ import { PRESETS, presetRange } from '@/lib/useDateRange';
 import { addDays, today } from '@/lib/format';
 import type { DateRange } from '@/lib/types';
 import { IconCalendar, IconChevronLeft, IconChevronRight } from './Icons';
+import DatePicker from './DatePicker';
 
 /** Preset dropdown + from/to inputs. value = { preset, from, to } */
 export default function DateRangePicker({ value, onChange }: { value: DateRange; onChange: (r: DateRange) => void }) {
@@ -43,9 +44,9 @@ export default function DateRangePicker({ value, onChange }: { value: DateRange;
       <button className="btn btn-icon" onClick={() => shift(-1)} title="Previous period" aria-label="Previous period">
         <IconChevronLeft size={16} />
       </button>
-      <input type="date" value={value.from} max={max} onChange={(e) => e.target.value && setDates(e.target.value, value.to)} aria-label="From" />
-      <span className="text-ink-2">–</span>
-      <input type="date" value={value.to} max={max} onChange={(e) => e.target.value && setDates(value.from, e.target.value)} aria-label="To" />
+      <DatePicker value={value.from} max={max} onChange={(d) => setDates(d, value.to)} label="From" />
+      <span className="text-ink-3">–</span>
+      <DatePicker value={value.to} min={value.from} max={max} onChange={(d) => setDates(value.from, d)} label="To" align="right" />
       <button className="btn btn-icon" onClick={() => shift(1)} disabled={value.to >= max} title="Next period" aria-label="Next period">
         <IconChevronRight size={16} />
       </button>

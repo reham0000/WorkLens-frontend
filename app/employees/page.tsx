@@ -1,12 +1,12 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import Shell, { PageHeader } from '@/components/Shell';
 import DateRangePicker from '@/components/DateRangePicker';
 import { Legend, StackedBar, useTooltip } from '@/components/Charts';
 import { Avatar, Card, Empty, ErrorBox, Loading, ScoreBadge, SearchInput, Segmented, Stat, StatGrid, StatusPill } from '@/components/UI';
-import { IconActivity, IconAlert, IconDownload, IconTrendUp, IconUsers } from '@/components/Icons';
+import { IconActivity, IconAlert, IconClock, IconDownload, IconTrendUp, IconUsers } from '@/components/Icons';
 import { api, download, errMsg, qs } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { ago, dur, rangeLabel, time } from '@/lib/format';
@@ -14,27 +14,22 @@ import { useDateRange } from '@/lib/useDateRange';
 import { useLive } from '@/lib/useLive';
 import type { EmployeeRow, SummaryResponse } from '@/lib/types';
 
-interface Column {
-  key: string;
-  label: string;
-  r?: boolean;
-  sortable?: boolean;
-}
-
-const COLUMNS: Column[] = [
-  { key: 'name', label: 'Employee' },
-  { key: 'online', label: 'Status' },
-  { key: 'breakdown', label: 'Breakdown', sortable: false },
-  { key: 'activeSec', label: 'Active', r: true },
-  { key: 'idleSec', label: 'Idle', r: true },
-  { key: 'productiveSec', label: 'Productive', r: true },
-  { key: 'unproductiveSec', label: 'Unproductive', r: true },
-  { key: 'productivePct', label: 'Productive %', r: true },
-  { key: 'score', label: 'Score', r: true },
-  { key: 'firstSeen', label: 'First / last seen' },
-];
-
 type SortState = { key: string; dir: 'asc' | 'desc' };
+
+/** Vertical rule that separates one column group from the next. */
+const sep = 'border-l border-line';
+
+const share = (part: number, whole: number): string => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : '—');
+
+/** A duration cell with its share of the total underneath, so the numbers explain themselves. */
+function TimeCell({ sec, of, className = '' }: { sec: number; of: number; className?: string }) {
+  return (
+    <td className={cn('text-right tabular-nums', className)}>
+      <b className="block font-semibold">{sec > 0 ? dur(sec) : '—'}</b>
+      <small className="text-[11px] text-ink-3">{share(sec, of)}</small>
+    </td>
+  );
+}
 
 export default function EmployeesPage() {
   return (
@@ -67,7 +62,7 @@ function Employees() {
     return () => clearInterval(t);
   }, [load]);
 
-  useLive(['activity', 'employees'], load);
+  useLive(['activity', 'employees', 'labels', 'model'], load);
 
   const all = data?.employees ?? [];
   const counts = {
@@ -100,6 +95,36 @@ function Employees() {
     setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'name' ? 'asc' : 'desc' }));
   }
 
+  /** Sortable header cell. Pass `k` to make it sortable; hover shows what the column means. */
+  function Th({
+    k,
+    right,
+    rowSpan,
+    className,
+    title,
+    children,
+  }: {
+    k?: string;
+    right?: boolean;
+    rowSpan?: number;
+    className?: string;
+    title?: string;
+    children: ReactNode;
+  }) {
+    return (
+      <th
+        rowSpan={rowSpan}
+        title={title}
+        className={cn(right && 'text-right', rowSpan === 2 && 'align-bottom', k && 'cursor-pointer select-none hover:text-brand', className)}
+        onClick={k ? () => toggleSort(k) : undefined}
+        aria-sort={k && sort.key === k ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
+      >
+        {children}
+        {k && sort.key === k && <span className="ml-1 text-brand">{sort.dir === 'asc' ? '▲' : '▼'}</span>}
+      </th>
+    );
+  }
+
   function exportCsv() {
     const ids = rows.map((r) => r.employeeId);
     const sortKey = sort.key === 'online' ? 'name' : sort.key;
@@ -119,6 +144,7 @@ function Employees() {
       {data && (
         <StatGrid>
           <Stat icon={IconUsers} tone="blue" label="Employees" value={counts.all} sub={`${counts.online} online now`} />
+          <Stat icon={IconClock} tone="teal" delay={50} label="PC on time" value={dur(data.team.trackedSec)} sub="All PCs together" />
           <Stat icon={IconActivity} tone="green" delay={50} label="Worked in this period" value={counts.active} sub={`${counts.none} with no activity`} />
           <Stat icon={IconTrendUp} tone="purple" delay={100} label="Productive share" value={`${data.team.productivePct}%`} sub={`${dur(data.team.productiveSec)} productive`} />
           <Stat icon={IconAlert} tone="red" delay={150} label="Unproductive time" value={dur(data.team.unproductiveSec)} sub="Across all employees" />
@@ -153,18 +179,44 @@ function Employees() {
           <div className="overflow-x-auto">
             <table className="tbl">
               <thead>
+                {/* group row: says what the columns underneath mean */}
                 <tr>
-                  {COLUMNS.map((c) => (
-                    <th
-                      key={c.key}
-                      className={cn(c.r && 'text-right', c.sortable !== false && 'cursor-pointer select-none hover:text-brand')}
-                      onClick={c.sortable === false ? undefined : () => toggleSort(c.key)}
-                      aria-sort={sort.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
-                    >
-                      {c.label}
-                      {sort.key === c.key && <span className="ml-1 text-brand">{sort.dir === 'asc' ? '▲' : '▼'}</span>}
-                    </th>
-                  ))}
+                  <Th k="name" rowSpan={2} title="Who, and which computer">
+                    Employee
+                  </Th>
+                  <Th k="online" rowSpan={2} title="Is the PC sending data right now?">
+                    Status
+                  </Th>
+                  <Th k="trackedSec" rowSpan={2} right title="Total time the PC was on and tracked (active + idle)">
+                    PC on
+                  </Th>
+                  <th colSpan={3} className={cn('text-center text-[11px] tracking-wide text-ink-3 uppercase', sep)}>
+                    How that time split
+                  </th>
+                  <th colSpan={2} className={cn('text-center text-[11px] tracking-wide text-ink-3 uppercase', sep)}>
+                    Within active time
+                  </th>
+                  <Th k="score" rowSpan={2} right className={sep} title="(productive + ½ neutral) ÷ PC on time">
+                    Score
+                  </Th>
+                  <Th k="firstSeen" rowSpan={2} title="First and last activity of the day">
+                    Work window
+                  </Th>
+                </tr>
+                <tr>
+                  <th className={cn('text-left', sep)}>Breakdown</th>
+                  <Th k="activeSec" right title="Keyboard / mouse was in use">
+                    Active
+                  </Th>
+                  <Th k="idleSec" right title="No input for more than 2 minutes">
+                    Idle
+                  </Th>
+                  <Th k="productiveSec" right className={sep} title="Work apps and sites">
+                    Productive
+                  </Th>
+                  <Th k="unproductiveSec" right title="Distracting apps and sites">
+                    Unproductive
+                  </Th>
                 </tr>
               </thead>
               <tbody>
@@ -187,15 +239,18 @@ function Employees() {
                     <td>
                       <StatusPill online={e.online} text={e.online ? 'Online' : ago(e.lastSeenEver)} />
                     </td>
-                    <td className="w-[18%]">
+                    <td className="text-right tabular-nums">
+                      <b className="block text-[15px] font-bold">{e.trackedSec > 0 ? dur(e.trackedSec) : '—'}</b>
+                      <small className="text-[11px] text-ink-3">{e.daysActive > 1 ? `${e.daysActive} days` : 'total'}</small>
+                    </td>
+                    <td className={cn('w-[16%]', sep)}>
                       <StackedBar data={e} tooltip={tooltip} title={e.name} />
                     </td>
-                    <td className="text-right tabular-nums">{dur(e.activeSec)}</td>
-                    <td className="text-right tabular-nums">{dur(e.idleSec)}</td>
-                    <td className="text-right tabular-nums">{dur(e.productiveSec)}</td>
-                    <td className="text-right tabular-nums">{dur(e.unproductiveSec)}</td>
-                    <td className="text-right tabular-nums">{e.productivePct}%</td>
-                    <td className="text-right">
+                    <TimeCell sec={e.activeSec} of={e.trackedSec} />
+                    <TimeCell sec={e.idleSec} of={e.trackedSec} />
+                    <TimeCell sec={e.productiveSec} of={e.activeSec} className={sep} />
+                    <TimeCell sec={e.unproductiveSec} of={e.activeSec} />
+                    <td className={cn('text-right', sep)}>
                       <ScoreBadge score={e.score} />
                     </td>
                     <td className="text-xs whitespace-nowrap text-ink-2 tabular-nums">{e.firstSeen ? `${time(e.firstSeen)} – ${time(e.lastSeen)}` : '—'}</td>
@@ -206,9 +261,21 @@ function Employees() {
           </div>
         )}
       </Card>
-      <p className="mt-3 text-xs text-ink-2">
-        Score = (productive + ½ neutral) ÷ total tracked time. Idle = no keyboard or mouse input for more than 2 minutes. Click a column to sort, click a row to open the employee.
-      </p>
+      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-2">
+        <span>
+          <b className="text-ink">PC on</b> = how long the PC was running and tracked (active + idle).
+        </span>
+        <span>
+          <b className="text-ink">Active / Idle</b> split that time — idle means no keyboard or mouse for over 2 minutes.
+        </span>
+        <span>
+          <b className="text-ink">Productive / Unproductive</b> are shares of the <i>active</i> time only.
+        </span>
+        <span>
+          <b className="text-ink">Score</b> = (productive + ½ neutral) ÷ PC on time.
+        </span>
+        <span>Click a column to sort · click a row to open the employee.</span>
+      </div>
       {tooltip.node}
     </>
   );

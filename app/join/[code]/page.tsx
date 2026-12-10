@@ -72,10 +72,10 @@ export default function JoinPage() {
   else body = <Consent info={info} checked={checked} setChecked={setChecked} agree={agree} agreeing={agreeing} error={error} />;
 
   return (
-    <div className="grid min-h-screen animate-gradient place-items-center bg-gradient-to-br from-indigo-950 via-blue-600 to-violet-700 bg-[length:400%_400%] p-4">
-      <div className="w-full max-w-[560px] animate-fade-up rounded-[24px] bg-white/95 p-7 shadow-2xl shadow-black/35 sm:p-9">
+    <div className="grid min-h-screen place-items-center bg-gradient-to-br from-[#1a2236] to-[#111726] p-4">
+      <div className="w-full max-w-[560px] animate-fade-up rounded-2xl bg-white p-7 shadow-2xl shadow-black/30 sm:p-9">
         <div className="mb-5 flex items-center gap-3">
-          <span className="grid size-11 place-items-center rounded-[13px] bg-brand-grad text-white shadow-lg shadow-indigo-500/40">
+          <span className="grid size-11 place-items-center rounded-[13px] bg-brand-grad text-white shadow-md shadow-brand/25">
             <IconMonitor size={22} />
           </span>
           <span>
@@ -92,10 +92,10 @@ export default function JoinPage() {
 function Message({ emoji, title, text, good }: { emoji: string; title: string; text?: ReactNode; good?: boolean }) {
   return (
     <div className="py-4 text-center">
-      <div className="mb-3 animate-float text-6xl" aria-hidden>
+      <div className="mb-3 text-5xl" aria-hidden>
         {emoji}
       </div>
-      <h1 className={cn('text-2xl font-extrabold tracking-tight', good && 'text-good-text')}>{title}</h1>
+      <h1 className={cn('text-2xl font-bold tracking-tight', good && 'text-good-text')}>{title}</h1>
       <p className="mt-2 text-ink-2">{text}</p>
     </div>
   );

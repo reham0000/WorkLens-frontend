@@ -8,6 +8,7 @@ import { AnimatedNumber, Card, ErrorBox, Grid, Hero, HeroPill, Loading, Stat, St
 import { IconActivity, IconBrain, IconClock, IconTag, IconTrendUp } from '@/components/Icons';
 import { useFeedback } from '@/components/Feedback';
 import { api, errMsg } from '@/lib/api';
+import { useLive } from '@/lib/useLive';
 import { cn } from '@/lib/cn';
 import type { ActiveCategory, ModelInfo, PredictResult, TrainResult } from '@/lib/types';
 
@@ -40,6 +41,7 @@ function ModelSummary({ model, labelCount }: { model: NonNullable<ModelInfo['mod
         side={
           <>
             <HeroPill label="Accuracy" value={m.accuracy == null ? '—' : `${Math.round(m.accuracy * 100)}%`} />
+            {m.balancedAccuracy != null && <HeroPill label="Balanced" value={`${Math.round(m.balancedAccuracy * 100)}%`} />}
             <HeroPill label="Your labels" value={labelCount} />
           </>
         }
@@ -55,7 +57,15 @@ function ModelSummary({ model, labelCount }: { model: NonNullable<ModelInfo['mod
           value={m.accuracy == null ? '—' : <><AnimatedNumber value={m.accuracy * 100} format={(x) => x.toFixed(1)} />%</>}
           sub={`Measured on ${m.testSize} held-out examples`}
         />
-        <Stat icon={IconTag} tone="blue" delay={50} label="Training examples" value={<AnimatedNumber value={m.totalSamples} />} sub={`${m.userLabels} yours + ${m.seedSamples} built-in`} />
+        <Stat
+          icon={IconActivity}
+          tone={m.balancedAccuracy == null ? 'slate' : m.balancedAccuracy >= 0.8 ? 'green' : m.balancedAccuracy >= 0.6 ? 'amber' : 'red'}
+          delay={50}
+          label="Balanced accuracy"
+          value={m.balancedAccuracy == null ? '—' : <><AnimatedNumber value={m.balancedAccuracy * 100} format={(x) => x.toFixed(1)} />%</>}
+          sub="Counts every category equally"
+        />
+        <Stat icon={IconTag} tone="blue" delay={100} label="Training examples" value={<AnimatedNumber value={m.totalSamples} />} sub={`${m.userLabels} yours + ${m.seedSamples} built-in`} />
         <Stat icon={IconActivity} tone="purple" delay={100} label="Vocabulary" value={<AnimatedNumber value={m.vocabSize} />} sub="Words and word pairs learned" />
         <Stat
           icon={IconClock}
@@ -66,6 +76,63 @@ function ModelSummary({ model, labelCount }: { model: NonNullable<ModelInfo['mod
           sub={`Took ${model.trainMs} ms`}
         />
       </StatGrid>
+
+      {m.perClass && m.perClass.length > 0 && (
+        <Card
+          icon={IconActivity}
+          title="How well it knows each category"
+          subtitle="A category the model rarely answers with is a weak spot, even when overall accuracy looks fine."
+        >
+          <div className="overflow-x-auto">
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th className="text-right" title="How many test examples really were this category">
+                    Examples
+                  </th>
+                  <th className="text-right" title="How many times the AI answered with this category">
+                    AI answered
+                  </th>
+                  <th className="text-right" title="When the AI says this category, how often it is right">
+                    Precision
+                  </th>
+                  <th title="Of the ones that really were this category, how many the AI caught">Recall</th>
+                </tr>
+              </thead>
+              <tbody>
+                {m.perClass.map((c) => {
+                  const r = c.recall ?? 0;
+                  const bar = r >= 0.8 ? 'bg-good' : r >= 0.5 ? 'bg-warn' : 'bg-bad';
+                  return (
+                    <tr key={c.label}>
+                      <td>
+                        <CategoryChip label={c.label} />
+                      </td>
+                      <td className="text-right tabular-nums">{c.support}</td>
+                      <td className={cn('text-right tabular-nums', c.predicted === 0 && 'font-bold text-bad-text')}>{c.predicted}</td>
+                      <td className="text-right tabular-nums">{c.precision == null ? '—' : `${Math.round(c.precision * 100)}%`}</td>
+                      <td>
+                        <span className="flex items-center gap-2">
+                          <span className="h-2 w-24 flex-none overflow-hidden rounded-full bg-grid">
+                            <span className={cn('block h-full rounded-full', bar)} style={{ width: `${Math.round(r * 100)}%` }} />
+                          </span>
+                          <b className="tabular-nums">{c.recall == null ? '—' : `${Math.round(r * 100)}%`}</b>
+                          {c.predicted === 0 && c.support > 0 && <span className="text-xs font-semibold text-bad-text">never answered</span>}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-3 text-xs text-ink-2">
+            Training gives every category the same total weight, so a rare one (like <b>neutral</b>) still gets learned instead of being ignored. If a row here stays weak, add more
+            examples of that category in <Link href="/labels">Training data</Link> and train again.
+          </p>
+        </Card>
+      )}
 
       {m.confusion && (
         <Card icon={IconBrain} title="Right vs. wrong answers" subtitle="Rows = the correct answer, columns = what the AI said. Green = right, red = wrong.">
@@ -124,6 +191,9 @@ function Model() {
     load();
   }, []);
 
+  // Refresh when the model is retrained (from here or elsewhere) or labels change.
+  useLive(['model', 'labels'], load);
+
   async function train() {
     setTraining(true);
     try {
@@ -168,7 +238,7 @@ function Model() {
       <ErrorBox error={error} />
 
       {!info ? (
-        <Loading />
+        <Loading full />
       ) : !info.model ? (
         <Hero tone="info" emoji="🤖" title="No model trained yet">
           Right now simple keyword rules are used. Click <b>Train model</b> to create your own AI.

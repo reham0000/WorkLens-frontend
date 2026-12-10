@@ -155,6 +155,28 @@ export interface ScreenshotConfig {
   screenshotIntervalSec: number;
 }
 
+export interface StorageCollection {
+  name: string;
+  docs: number;
+  bytes: number;
+}
+
+export interface StorageInfo {
+  usedBytes: number;
+  limitBytes: number;
+  pct: number;
+  collections: StorageCollection[];
+  screenshots: {
+    count: number;
+    bytes: number;
+    avgBytes: number;
+    perDay: number;
+    oldest: string | null;
+    retentionDays: number;
+    projectedBytes: number;
+  };
+}
+
 export type InviteStatus = 'pending' | 'agreed' | 'installed' | 'expired' | 'revoked';
 
 export interface Invite {
@@ -207,14 +229,29 @@ export interface LabelRow {
   label: Category;
 }
 
+export interface ClassMetric {
+  label: ActiveCategory;
+  /** How many test examples really were this class. */
+  support: number;
+  /** How many times the model answered with this class. */
+  predicted: number;
+  precision: number | null;
+  recall: number | null;
+  f1: number;
+}
+
 export interface ModelMetrics {
   accuracy: number | null;
+  /** Mean of the per-class recalls — a class the model ignores drags this down. */
+  balancedAccuracy?: number | null;
   testSize: number;
+  trainSize?: number;
   totalSamples: number;
   userLabels: number;
   seedSamples: number;
   vocabSize: number;
-  confusion?: number[][];
+  confusion?: number[][] | null;
+  perClass?: ClassMetric[];
 }
 
 export interface ModelInfo {

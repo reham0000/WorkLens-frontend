@@ -84,7 +84,7 @@ export function Stat({
       style={{ animationDelay: `${delay}ms` }}
     >
       <span className={cn('absolute inset-x-0 top-0 h-1 bg-gradient-to-r', t.bar)} />
-      <span className={cn('absolute -right-8 -bottom-8 size-24 rounded-full opacity-80', t.tint)} />
+      <span className={cn('absolute -right-8 -bottom-8 size-24 rounded-full opacity-50', t.tint)} />
       <div className="relative flex items-center justify-between">
         <span className="text-[13px] font-semibold text-ink-2">{label}</span>
         {Icon && (
@@ -159,10 +159,10 @@ export function Grid({ cols = '2', children }: { cols?: '2' | '3-1'; children: R
 
 /* ---------- hero banner with a plain-language verdict ---------- */
 const HERO_TONES = {
-  info: 'from-blue-600 to-violet-600',
-  good: 'from-emerald-600 to-sky-500',
-  fair: 'from-amber-600 to-pink-600',
-  low: 'from-red-600 to-purple-600',
+  info: 'from-slate-800 to-indigo-800',
+  good: 'from-emerald-800 to-teal-700',
+  fair: 'from-amber-700 to-orange-800',
+  low: 'from-rose-800 to-red-900',
 };
 
 export type HeroTone = keyof typeof HERO_TONES;
@@ -183,21 +183,20 @@ export function Hero({
   return (
     <section
       className={cn(
-        'relative mb-[18px] flex animate-fade-up flex-wrap items-center justify-between gap-6 overflow-hidden rounded-[20px] bg-gradient-to-r px-7 py-6 text-white shadow-xl shadow-slate-900/10 print:bg-none print:text-ink',
+        'relative mb-[18px] flex animate-fade-up flex-wrap items-center justify-between gap-6 overflow-hidden rounded-2xl bg-gradient-to-r px-6 py-5 text-white shadow-lg shadow-slate-900/15 print:bg-none print:text-ink',
         HERO_TONES[tone]
       )}
     >
-      <span className="pointer-events-none absolute -top-16 -right-16 size-56 rounded-full bg-white/10" />
-      <span className="pointer-events-none absolute right-32 -bottom-24 size-44 rounded-full bg-white/[0.07]" />
-      <div className="relative z-10 flex min-w-0 flex-1 items-center gap-[18px]">
+      <span className="pointer-events-none absolute -top-20 -right-16 size-56 rounded-full bg-white/[0.06]" />
+      <div className="relative z-10 flex min-w-0 flex-1 items-center gap-4">
         {emoji && (
-          <span className="animate-float text-[46px] leading-none drop-shadow-lg" aria-hidden>
+          <span className="grid size-11 flex-none place-items-center rounded-xl bg-white/15 text-[24px] leading-none" aria-hidden>
             {emoji}
           </span>
         )}
         <div className="min-w-0">
-          {title && <h2 className="mb-1.5 text-[22px] font-extrabold tracking-tight">{title}</h2>}
-          <div className="max-w-3xl text-[15px] leading-relaxed text-white/90 print:text-ink [&_b]:text-white print:[&_b]:text-ink">{children}</div>
+          {title && <h2 className="mb-1 text-[19px] font-bold tracking-tight">{title}</h2>}
+          <div className="max-w-3xl text-[14px] leading-relaxed text-white/85 print:text-ink [&_b]:font-semibold [&_b]:text-white print:[&_b]:text-ink">{children}</div>
         </div>
       </div>
       {side && <div className="relative z-10 flex flex-wrap items-center gap-3">{side}</div>}
@@ -207,17 +206,17 @@ export function Hero({
 
 export function HeroPill({ label, value }: { label: ReactNode; value: ReactNode }) {
   return (
-    <div className="min-w-[110px] rounded-2xl border border-white/25 bg-white/15 px-4 py-2.5 backdrop-blur-sm">
-      <small className="block text-xs text-white/85">{label}</small>
-      <b className="block text-[22px] tabular-nums">{value}</b>
+    <div className="min-w-[108px] rounded-xl border border-white/20 bg-white/[0.12] px-4 py-2.5 backdrop-blur-sm">
+      <small className="block text-xs text-white/80">{label}</small>
+      <b className="block text-[20px] font-bold tabular-nums">{value}</b>
     </div>
   );
 }
 
 export function verdict(score: number, hasData = true): { tone: HeroTone; emoji: string; title: string } {
-  if (!hasData) return { tone: 'info', emoji: '💤', title: 'No activity yet' };
-  if (score >= 70) return { tone: 'good', emoji: '🎉', title: 'Great work!' };
-  if (score >= 40) return { tone: 'fair', emoji: '👍', title: 'Doing okay' };
+  if (!hasData) return { tone: 'info', emoji: '🗓️', title: 'No activity yet' };
+  if (score >= 70) return { tone: 'good', emoji: '📈', title: 'Strong productivity' };
+  if (score >= 40) return { tone: 'fair', emoji: '📊', title: 'Moderate productivity' };
   return { tone: 'low', emoji: '⚠️', title: 'Needs attention' };
 }
 
@@ -324,13 +323,63 @@ export function StatusPill({ online, text, light = false }: { online?: boolean; 
   );
 }
 
-export function Loading({ text = 'Loading…' }: { text?: string }) {
+/* ---------- universal spinner ---------- */
+const SPINNER_PX: Record<'xs' | 'sm' | 'md' | 'lg' | 'xl', number> = { xs: 14, sm: 18, md: 26, lg: 40, xl: 56 };
+
+/**
+ * Three bouncing dots. Tints to the current text color, so set a color with a
+ * class (defaults to brand). Use it anywhere:
+ *   <Spinner />                      // default, brand
+ *   <Spinner size="sm" />            // inside a button
+ *   <Spinner size={22} className="text-white" />
+ */
+export function Spinner({ size = 'md', className }: { size?: keyof typeof SPINNER_PX | number; className?: string }) {
+  const px = typeof size === 'number' ? size : SPINNER_PX[size];
+  const dot = Math.max(4, Math.round(px * 0.3));
   return (
-    <div className="flex items-center justify-center gap-2.5 py-9 text-ink-2">
-      <span className="size-[18px] animate-spin rounded-full border-[2.5px] border-[#dfe2ee] border-t-brand" />
-      {text}
+    <span
+      role="status"
+      aria-label="Loading"
+      className={cn('inline-flex shrink-0 items-center text-brand', className)}
+      style={{ gap: Math.max(2, Math.round(px * 0.16)), height: dot }}
+    >
+      {[0, 1, 2].map((i) => (
+        <span
+          key={i}
+          className="animate-dot-bounce rounded-full bg-current"
+          style={{ width: dot, height: dot, animationDelay: `${i * 0.16}s` }}
+        />
+      ))}
+    </span>
+  );
+}
+
+/**
+ * Centered spinner with a label, for a section/card that is still loading.
+ *   <Loading />                      // in-card placeholder
+ *   <Loading text="Saving…" />
+ *   <Loading full />                 // fills most of the screen (page load)
+ *   <Loading overlay />              // covers the nearest positioned parent
+ */
+export function Loading({
+  text = 'Loading…',
+  size = 'lg',
+  full = false,
+  overlay = false,
+}: {
+  text?: string;
+  size?: keyof typeof SPINNER_PX | number;
+  full?: boolean;
+  overlay?: boolean;
+}) {
+  const body = (
+    <div className={cn('flex w-full flex-col items-center justify-center gap-3 text-ink-2', !overlay && (full ? 'min-h-[70vh]' : 'py-9'))}>
+      <Spinner size={size} />
+      {text && <span className="text-sm font-medium">{text}</span>}
     </div>
   );
+  if (!overlay) return body;
+  return <div className="absolute inset-0 z-20 grid place-items-center rounded-[inherit] bg-white/70 backdrop-blur-sm">{body}</div>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {
