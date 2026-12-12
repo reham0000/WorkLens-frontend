@@ -3,7 +3,6 @@
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, errMsg, setToken } from '@/lib/api';
-import { IconMonitor } from '@/components/Icons';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -29,11 +28,10 @@ export default function LoginPage() {
   return (
     <div className="grid min-h-screen place-items-center bg-gradient-to-br from-[#1a2236] to-[#111726] p-4">
       <div className="w-full max-w-[400px] animate-fade-up rounded-2xl bg-white p-[34px] shadow-2xl shadow-black/30">
-        <span className="mb-[18px] grid size-[50px] place-items-center rounded-[14px] bg-brand-grad text-white shadow-md shadow-brand/25">
-          <IconMonitor size={24} />
-        </span>
-        <h1 className="text-[24px] font-bold tracking-tight">Sign in</h1>
-        <p className="mt-1 text-ink-2">Access the Office Monitor dashboard</p>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/prohori-logo.png" alt="Prohori — Smart Office Monitoring" className="mb-6 h-12 w-auto" />
+        <h1 className="text-[22px] font-bold tracking-tight">Sign in</h1>
+        <p className="mt-1 text-ink-2">Access your dashboard</p>
         <form onSubmit={submit} className="mt-[22px] grid gap-3">
           <label>
             <span className="mb-1.5 block text-xs font-semibold text-ink-2">Admin password</span>

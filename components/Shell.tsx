@@ -7,7 +7,7 @@ import { getToken, logout } from '@/lib/api';
 import { connectSocket, disconnectSocket } from '@/lib/socket';
 import { useLiveStatus } from '@/lib/useLive';
 import { cn } from '@/lib/cn';
-import { IconBell, IconBrain, IconLogout, IconMenu, IconMonitor, IconOverview, IconReport, IconSettings, IconTag, IconUserPlus, IconUsers, type IconComponent } from './Icons';
+import { IconBell, IconBrain, IconLogout, IconMenu, IconOverview, IconReport, IconSettings, IconTag, IconUserPlus, IconUsers, type IconComponent } from './Icons';
 import AlertBell from './AlertBell';
 
 interface NavLink {
@@ -86,12 +86,13 @@ export default function Shell({ children }: { children: ReactNode }) {
         )}
       >
         <div className="flex items-center gap-[11px] px-2 pt-1 pb-[26px] text-white">
-          <span className="grid size-[38px] place-items-center rounded-[11px] bg-brand-grad text-white shadow-md shadow-black/25">
-            <IconMonitor size={18} />
+          <span className="grid size-[38px] flex-none place-items-center overflow-hidden rounded-[11px] bg-white shadow-md shadow-black/25">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/prohori-mark.png" alt="" className="size-full object-contain p-[3px]" />
           </span>
           <span>
-            <b className="block text-base tracking-tight">Office Monitor</b>
-            <small className="block text-[11px] text-slate-400">Productivity insights</small>
+            <b className="block text-base tracking-tight">Prohori</b>
+            <small className="block text-[11px] text-slate-400">Smart office monitoring</small>
           </span>
         </div>
 
@@ -135,7 +136,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           <button className="btn btn-icon lg:hidden" onClick={() => setMenuOpen(true)} aria-label="Open menu">
             <IconMenu />
           </button>
-          <b className="lg:hidden">Office Monitor</b>
+          <b className="lg:hidden">Prohori</b>
           <div className="ml-auto flex items-center gap-2">
             <LiveDot />
             <AlertBell />

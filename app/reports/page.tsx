@@ -159,6 +159,7 @@ function Reports() {
       <div className="no-print">
         <Hero tone="info" emoji="📊" title="Download any report in 3 steps">
           ① Choose a report type &nbsp;→&nbsp; ② Choose dates and people &nbsp;→&nbsp; ③ Click <b>Download CSV</b> (opens in Excel) or <b>Print / PDF</b>.
+          <span className="mt-1.5 block text-[13px] text-white/75">Weekly days off (Friday) are left out so they never lower averages, scores or attendance.</span>
         </Hero>
       </div>
 
@@ -314,7 +315,7 @@ function ReportDocument({ data }: { data: PrintData }) {
     <div className="report-doc print-only hidden">
       <div className="rd-head">
         <div className="rd-brand">
-          <b>Office Monitor</b>
+          <b>Prohori</b>
           <div className="rd-gen">
             Generated {new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
           </div>
@@ -357,7 +358,7 @@ function ReportDocument({ data }: { data: PrintData }) {
       </table>
 
       <div className="rd-foot">
-        <span>Office Monitor — confidential</span>
+        <span>Prohori — confidential</span>
         <span>{data.title}</span>
       </div>
     </div>

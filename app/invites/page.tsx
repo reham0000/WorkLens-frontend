@@ -272,7 +272,7 @@ function Invites() {
                 <CopyButton text={linkFor(createdLive.code)} label="Copy link" className="btn-primary" />
                 <a
                   className="btn hover:no-underline"
-                  href={`https://wa.me/?text=${encodeURIComponent(`Hi ${createdLive.name}, please open this link on your office PC to set up Office Monitor: ${linkFor(createdLive.code)}`)}`}
+                  href={`https://wa.me/?text=${encodeURIComponent(`Hi ${createdLive.name}, please open this link on your office PC to set up Prohori: ${linkFor(createdLive.code)}`)}`}
                   target="_blank"
                   rel="noreferrer"
                 >

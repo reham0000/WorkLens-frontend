@@ -1,4 +1,4 @@
-# Office Monitor: Employee PC Monitoring + Nijer AI Model
+# Prohori: Employee PC Monitoring + Nijer AI Model
 
 ```
 [Employee PC: agent.ps1] ──► [ai-backend: Express + MongoDB + AI model] ◄── [ai-frontend: Next.js dashboard]

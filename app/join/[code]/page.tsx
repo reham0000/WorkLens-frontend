@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useParams } from 'next/navigation';
-import { IconCheck, IconCopy, IconMonitor } from '@/components/Icons';
+import { IconCheck, IconCopy } from '@/components/Icons';
 import { useFeedback } from '@/components/Feedback';
 import { copyText } from '@/lib/clipboard';
 import { errMsg } from '@/lib/api';
@@ -66,22 +66,17 @@ export default function JoinPage() {
   let body: ReactNode;
   if (error && !info) body = <Message emoji="😕" title="Link not working" text={error} />;
   else if (!info) body = <p className="py-10 text-center text-ink-2">Loading…</p>;
-  else if (info.status === 'installed') body = <Message emoji="🎉" title="All done!" text="Office Monitor is installed on this PC. You can close this page." good />;
+  else if (info.status === 'installed') body = <Message emoji="🎉" title="All done!" text="Prohori is installed on this PC. You can close this page." good />;
   else if (info.status === 'expired' || info.status === 'revoked') body = <Message emoji="⌛" title="This link no longer works" text={info.message} />;
-  else if (command) body = <InstallSteps name={info.name} command={command} />;
+  else if (command) body = <InstallSteps name={info.name} code={code} command={command} />;
   else body = <Consent info={info} checked={checked} setChecked={setChecked} agree={agree} agreeing={agreeing} error={error} />;
 
   return (
     <div className="grid min-h-screen place-items-center bg-gradient-to-br from-[#1a2236] to-[#111726] p-4">
       <div className="w-full max-w-[560px] animate-fade-up rounded-2xl bg-white p-7 shadow-2xl shadow-black/30 sm:p-9">
-        <div className="mb-5 flex items-center gap-3">
-          <span className="grid size-11 place-items-center rounded-[13px] bg-brand-grad text-white shadow-md shadow-brand/25">
-            <IconMonitor size={22} />
-          </span>
-          <span>
-            <b className="block">Office Monitor</b>
-            <small className="text-xs text-ink-2">PC setup</small>
-          </span>
+        <div className="mb-5">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/prohori-logo.png" alt="Prohori — Smart Office Monitoring" className="h-10 w-auto" />
         </div>
         {body}
       </div>
@@ -127,7 +122,7 @@ function Consent({
   return (
     <>
       <h1 className="text-[26px] font-extrabold tracking-tight">Hi {info.name} 👋</h1>
-      <p className="mt-1 text-ink-2">Your office wants to set up Office Monitor on this PC. Here is exactly what it does.</p>
+      <p className="mt-1 text-ink-2">Your office wants to set up Prohori on this PC. Here is exactly what it does.</p>
 
       <div className="mt-5 grid gap-2.5">
         <b className="text-xs font-semibold tracking-wide text-ink-2 uppercase">It records</b>
@@ -166,7 +161,7 @@ function Consent({
   );
 }
 
-function InstallSteps({ name, command }: { name: string; command: string }) {
+function InstallSteps({ name, code, command }: { name: string; code: string; command: string }) {
   const [copied, setCopied] = useState(false);
   const { toast } = useFeedback();
   async function copy() {
@@ -209,10 +204,23 @@ function InstallSteps({ name, command }: { name: string; command: string }) {
     },
   ];
 
+  const easySteps = [
+    <>
+      Click the button above. Your browser may ask if you want to keep the file — choose <b>Keep</b>.
+    </>,
+    <>
+      Open your <b>Downloads</b> and <b>double-click</b> “Install Prohori”.
+    </>,
+    <>
+      Click <b>Yes</b> when Windows asks for permission, then wait for <b>Done!</b>
+    </>,
+  ];
+
   return (
     <>
       <h1 className="text-[26px] font-extrabold tracking-tight">Thanks, {name}! 🙌</h1>
       <p className="mt-1 text-ink-2">Just 3 quick steps:</p>
+
       <ol className="m-0 mt-5 list-none space-y-4 p-0">
         {steps.map((s, i) => (
           <li key={s.title} className="flex animate-fade-up gap-3.5" style={{ animationDelay: `${i * 90}ms` }}>
@@ -224,6 +232,37 @@ function InstallSteps({ name, command }: { name: string; command: string }) {
           </li>
         ))}
       </ol>
+
+      <details className="group mt-5 rounded-xl border border-line p-3.5">
+        <summary className="cursor-pointer list-none text-sm font-semibold text-ink-2 select-none">
+          <span className="group-open:hidden">▸ </span>
+          <span className="hidden group-open:inline">▾ </span>
+          Rather not type anything? Download a file instead
+        </summary>
+
+        <a
+          className="btn btn-primary mt-4 w-full justify-center py-3 text-base"
+          href={`/api/install/${encodeURIComponent(code)}/download`}
+          download
+        >
+          ⬇️ Download the installer
+        </a>
+
+        <ol className="m-0 mt-4 list-none space-y-3 p-0">
+          {easySteps.map((content, i) => (
+            <li key={i} className="flex gap-3.5">
+              <span className="grid size-8 flex-none place-items-center rounded-full bg-soft text-sm font-bold text-ink-2 ring-1 ring-line">{i + 1}</span>
+              <p className="min-w-0 flex-1 pt-1 text-sm text-ink-2">{content}</p>
+            </li>
+          ))}
+        </ol>
+
+        <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
+          <b>Windows blocked the file?</b> Right-click it → <b>Properties</b> → tick <b>Unblock</b> → <b>OK</b>, then
+          double-click again. If Windows still refuses, use the 3 steps above instead — those always work.
+        </p>
+      </details>
+
       <div className="mt-6 flex items-center justify-center gap-2.5 rounded-xl bg-indigo-50 px-3 py-3 text-sm text-indigo-800">
         <span className="size-4 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600" />
         Waiting for the install to finish… this page updates by itself.

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import FeedbackProvider from '@/components/Feedback';
 
 export const metadata: Metadata = {
-  title: 'Office Monitor',
+  title: 'Prohori',
   description: 'Employee PC activity & productivity dashboard',
 };
 
